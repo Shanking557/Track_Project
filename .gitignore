@@ -1,0 +1,21 @@
+# Generated build output
+**/Debug/
+**/Release/
+**/.clangd/
+**/.cache/
+**/.metadata/
+*.o
+*.obj
+*.out
+*.map
+*.d
+*.d_raw
+*.lib
+*.log
+# Local IDE state
+.theia/
+*.theia-workspace
+**/.settings/
+# Original disabled example files
+*.disabled
+.clangd
