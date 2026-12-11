@@ -19,3 +19,7 @@
 # Original disabled example files
 *.disabled
 .clangd
+
+# Local build-task results
+.build/
+.vscode/settings.json

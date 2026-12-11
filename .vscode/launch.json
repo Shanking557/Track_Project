@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Track: XDS110 在线调试（下载并停在 main）",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "openocd",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/.build/Track-debug.out",
+      "preLaunchTask": "Track: Prepare Debug",
+      "serverpath": "D:/Ti/vscode-debug/openocd/openocd/bin/openocd.exe",
+      "searchDir": ["D:/Ti/vscode-debug/openocd/openocd/share/openocd/scripts"],
+      "configFiles": ["${workspaceFolder}/tools/track-openocd.cfg"],
+      "armToolchainPath": "D:/Ti/vscode-debug/arm-toolchain/xpack-arm-none-eabi-gcc-15.2.1-1.1/bin",
+      "gdbPath": "D:/Ti/vscode-debug/arm-toolchain/xpack-arm-none-eabi-gcc-15.2.1-1.1/bin/arm-none-eabi-gdb.exe",
+      "device": "MSPM0G3507",
+      "runToEntryPoint": "main",
+      "postLaunchCommands": ["source \"${workspaceFolder}/tools/track.gdb\""],
+      "liveWatch": {"enabled": true, "samplesPerSecond": 4},
+      "showDevDebugOutput": "none"
+    }
+  ]
+}
