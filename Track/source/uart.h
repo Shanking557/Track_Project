@@ -23,6 +23,7 @@ void Uart_init(void);
  * @return UART_DATA_FRAME 或 UART_DATA_ADC。
  */
 UartDataMode Uart_data_mode_get(void);
+uint32_t Uart_cal_requests(void);
 
 /**
  * @brief 通过 PA28 数据 UART 发送一段连续数据。

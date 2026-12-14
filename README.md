@@ -76,3 +76,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\flash.ps1 -Valid
 Cortex-Debug 的 Live Watch 已启用（4 Hz），可在其面板中添加上述表达式；运行中读取的数组可能跨越不同采样时刻，精确比较仍以暂停后的值为准。
 
 已验证：编译成功，GDB 能解析四个全局变量，OpenOCD 配置可加载。配置时 XDS110 连接测试失败，尚未完成真实硬件上的断点、变量读取和阈值修改验证。如果 F5 报 `XDS110: failed to connect`，检查供电、USB/SWD连接以及 CCS 是否仍占用探针。
+
+## v0.2.0-autocal · 2026-12-14
+
+配套 [潘多拉主控同版本](https://github.com/Shanking557/RTX5_STM32L475-Pandora-CAR/tree/v0.2.0-autocal)。本版支持车载供电下的八路独立校准，保留原有循迹位图和航向角输出。
+
+停车后将八路探头放在白底，长按潘多拉 KEY0 两秒。WHITE 静止两秒，SWEEP 手动横扫实际黑线八秒。八路均有效才保存，SAVED 表示成功，RETRY S 后显示需重测的通道。PA31 接收校准命令 CA 35，PA28 交替输出常规数据和 AA C1 校准状态帧。
+
+校准算法位于 `Track/Driver/calibration.h`。参数版本为 7，默认阈值按 S1 到 S8 排列为 701、324、262、270、274、308、607、956。板上校准值保存在 Flash 中，不随 Git 备份。换板或擦除参数区后请重新校准。

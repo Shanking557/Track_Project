@@ -18,6 +18,11 @@ static volatile uint8_t g_uart_rx_buffer[UART_RX_BUFFER_SIZE];
 static volatile uint8_t g_uart_rx_head;
 static volatile uint8_t g_uart_rx_tail;
 static volatile bool g_uart_rx_overflow;
+static volatile uint32_t cal_requests;
+static bool cal_prefix;
+
+uint32_t Uart_cal_requests(void) { return cal_requests; }
+
 static volatile uint8_t g_uart_data_mode = (uint8_t) UART_DATA_FRAME;
 
 /**
@@ -113,6 +118,8 @@ void UART_0_INST_IRQHandler(void)
         switch (interrupt) {
             case DL_UART_MAIN_IIDX_RX:
                 while (DL_UART_Main_receiveDataCheck(UART_0_INST, &data)) {
+                    if (cal_prefix && data == 0x35U) ++cal_requests;
+                    cal_prefix = (data == 0xCAU);
                     if ((data == (uint8_t) UART_DATA_FRAME) ||
                         (data == (uint8_t) UART_DATA_ADC)) {
                         g_uart_data_mode = data;     // 单字节写入，任务可直接原子读取
@@ -124,6 +131,7 @@ void UART_0_INST_IRQHandler(void)
             case DL_UART_MAIN_IIDX_PARITY_ERROR:
             case DL_UART_MAIN_IIDX_FRAMING_ERROR:
             case DL_UART_MAIN_IIDX_NOISE_ERROR:
+                cal_prefix = false;
                 break;                              // 丢弃线路错误，不改变当前输出模式
 
             default:

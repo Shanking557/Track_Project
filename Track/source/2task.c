@@ -1,5 +1,6 @@
 #include "2task.h"
 #include "head.h"
+#include "Driver/calibration.h"
 #include "Driver/icm20608.h"
 #include "source/param.h"
 #include "source/uart.h"
@@ -68,7 +69,7 @@ void Led_task(void *pvParameters)
         const uint8_t track_now = track;             // 两个GPIO端口使用同一份位图快照
 
         Led_update(track_now);                       // 任务层只执行一次显示更新命令
-        vTaskDelay(pdMS_TO_TICKS(10U));              // LED以100 Hz刷新
+        vTaskDelay(pdMS_TO_TICKS(10));              // LED以100 Hz刷新  ？这么快？
     }
 }
 
@@ -159,6 +160,36 @@ static void Uart_frame_send(const UartSnapshot *snapshot)
         frame,
         (uint16_t) sizeof(frame)
     );                                              // 0x00模式从PA28发送完整固定帧
+}
+
+static Calibration calibration;
+
+static void cal_process(const UartSnapshot *snapshot)
+{
+    Calibration *c = &calibration;
+    if (cal_step(c, snapshot->adc)) {
+        uint16_t old[8];
+        taskENTER_CRITICAL();
+        for (unsigned i=0; i<8; ++i) {
+            old[i] = TRACK_THRESHOLD[i];
+            TRACK_THRESHOLD[i] = c->threshold[i];
+        }
+        taskEXIT_CRITICAL();
+        ParamStatus result = Param_save();
+        if (result != PARAM_STATUS_OK && result != PARAM_STATUS_UNCHANGED) {
+            taskENTER_CRITICAL();
+            for (unsigned i=0; i<8; ++i) TRACK_THRESHOLD[i] = old[i];
+            taskEXIT_CRITICAL();
+            c->state = CAL_FLASH;
+        }
+    }
+    if (c->state && c->ticks % 10U == 0U) {
+        unsigned duration = c->state == CAL_WHITE ? WHITE_TICKS :
+                            c->state == CAL_SWEEP ? SWEEP_TICKS : RESULT_TICKS;
+        uint8_t msg[6] = {0xAA,0xC1,c->state,(uint8_t)((duration-c->ticks+99)/100),c->failed,0};
+        msg[5] = Uart_crc8(&msg[1],4U);
+        (void)Uart_data_send(msg,sizeof(msg));
+    }
 }
 
 /**
@@ -383,23 +414,32 @@ void Uart_task(void *pvParameters)
     UartSnapshot snapshot = {0};
     TickType_t last_wake_time = xTaskGetTickCount();
     char command[UART_COMMAND_SIZE];
+    uint32_t handled = 0;
     bool output_enabled = true;                     // 上电默认保持100 Hz连续输出
 
     (void) pvParameters;
 
     while (1) {
+        uint32_t requests = Uart_cal_requests();
+        if (requests != handled) {
+            handled = requests;
+            if (output_enabled && !calibration.state && Uart_data_mode_get() == UART_DATA_FRAME)
+                cal_begin(&calibration);
+        }
         if (Uart_command_get(command, (uint8_t) sizeof(command))) {
-            Uart_command_run(
-                command,
-                &output_enabled
-            );                                      // Flash操作始终留在任务上下文
+            if (calibration.state)
+                Uart_param_send((const uint8_t *)"BUSY\r\n", 6);
+            else
+                Uart_command_run(command, &output_enabled);
         }
 
         if (output_enabled) {
             Uart_snapshot_get(&snapshot);
             if (Uart_data_mode_get() == UART_DATA_ADC) {
+                calibration.state = CAL_IDLE;
                 Uart_adc_send(&snapshot);            // 0xAE模式发送s1～s8文本
             } else {
+                cal_process(&snapshot);
                 Uart_frame_send(&snapshot);          // 0x00模式保持原6字节帧
             }
             DL_GPIO_togglePins(
@@ -428,7 +468,7 @@ void Fusion_task(void *pvParameters)
 
     while (1) {
         if (ICM20608_ReadStart()) {
-            if (I2c_done_wait()) {
+            if (I2c_done_wait()) {//XXXX
                 if (ICM20608_ReadGet(&raw)) {
                     const float yaw = Fusion_Update(&raw); // 完整新样本才进入100 Hz解算
 
