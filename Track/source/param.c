@@ -10,7 +10,7 @@
 #include "ti/devices/msp/msp.h"
 
 #define PARAM_MAGIC             (0x314B5254UL)       /**< 内存中对应ASCII字符串TRK1 */
-#define PARAM_VERSION           (2U)
+#define PARAM_VERSION           (4U)
 #define PARAM_THRESHOLD_BYTES   (TRACK_SENSOR_COUNT * sizeof(uint16_t))
 
 /**
