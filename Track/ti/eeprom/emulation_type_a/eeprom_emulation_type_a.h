@@ -256,7 +256,7 @@ bool EEPROM_TypeA_repairFormat(uint32_t *data);
 /**
  *  @brief      Search the active record and check the format
  *
- *  The function will traverse records� header. If the active record exists,
+ *  The function will traverse record headers. If the active record exists,
  *  gEEPROMTypeASearchFlag will be set, and 4 global variables about active record are
  *  updated. If the format is wrong, gEEPROMTypeAFormatErrorFlag is set
  *
